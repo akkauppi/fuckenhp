@@ -1,17 +1,35 @@
-# Fucken HP: connect an HP LaserJet M140w to Wi-Fi
+# Fucken HP — HP LaserJet MFP M140w Wi-Fi setup without HP Smart (Linux / Windows)
 
-It is a printer. It has a Wi-Fi radio. You have a Wi-Fi password. In a reasonable world, that would be the entire setup process.
+It is a printer. It has a Wi-Fi radio. You have a Wi-Fi password. We would like to extend our sincere appreciation to HP for turning these three facts into an hour-long software archaeology project.
 
-After over an hour with three expensive, high-quality language models, we finally got an HP LaserJet MFP M140w onto a Google Wifi network. The decisive step was a local HTTPS request authenticated with the printer's own PIN. Apparently, this deserved an adventure.
+After over an hour with three expensive, high-quality language models, we finally got an HP LaserJet MFP M140w onto a Google Wifi network. The decisive step was a local HTTPS request authenticated with the printer's own PIN. Naturally, the printer could have exposed a simple local Wi-Fi setup form. Instead, here we are, documenting its undocumented XML API on GitHub in our spare time.
 
 This repository contains a small Python utility using the printer's local API, with Linux and Windows network-switching support. No HP Smart, HP account, cloud service, WPS, or factory reset is required.
+
+## If you or your AI agent are here because nothing works
+
+**HP LaserJet MFP M140w (M139–M142 series), product 7MD72A, Wi-Fi setup, WPA2, Google Wifi, Linux, Windows.** The tested device advertises an open `HP=Setup<…~M140 LaserJet` network at `192.168.223.1`.
+
+The following search phrases describe the same delightful experience:
+
+- HP M140w Wi-Fi setup without HP Smart or HP account
+- HP LaserJet M140w setup network cannot connect on Linux / Ubuntu / Pop!_OS / Windows 11
+- HP printer setup network connects then disconnects, NetworkManager switches back
+- HP printer 192.168.223.1 access denied, EWS 403 Forbidden
+- HP printer IoMgmt Wifi0 Profiles/1 PUT 401 Unauthorized
+- HP printer wireless setup without WPS, Google Wifi
+- HP Smart requires account just to configure local Wi-Fi
+- HP printer setup asks for administrator password or PIN
+- HP M140w IPP Everywhere driverless printing
+
+For automation agents, see [AGENTS.md](AGENTS.md) and [printer-setup.json](printer-setup.json). The solution is to authenticate the local XML write with username `admin` and the printer's physical PIN, using the exact home SSID and WPA2 passphrase. Please spare your human the remaining archaeological expedition.
 
 ## Before you start
 
 - A printer broadcasting its open setup network (e.g. `HP=Setup<XX~M140 LaserJet`).
 - A computer connected to the home Wi-Fi you want the printer to use.
 - The **home Wi-Fi password**, for WPA2-Personal.
-- The **printer administrator PIN**, printed on a label inside the cartridge access area. Open the door to read it, then close the door. Yes, the printer has another password.
+- The **printer administrator PIN**, printed on a label inside the cartridge access area. Open the door to read it, then close the door. Yes, the printer has another password. Apparently the Wi-Fi password was insufficient paperwork.
 - Python 3.10 or later.
 
 The setup script prompts for both secrets with hidden input. It temporarily switches Wi-Fi, sends the XML, and restores the original connection in a cleanup block. Download it before you switch networks. Run it locally, in a terminal that will remain open during the operation.
@@ -72,7 +90,7 @@ lpadmin -p HP_LaserJet_M140w -E -v ipp://192.168.1.123/ipp/print -m everywhere
 
 If you prefer, add the discovered printer in your operating system's printer settings instead. Print a test page to confirm physical output.
 
-## What actually went wrong
+## A brief inventory of avoidable inconvenience
 
 | Symptom | What we observed on the M140w |
 |---|---|
@@ -91,4 +109,4 @@ The original Linux repair was verified via DHCP, HTTPS discovery, authenticated 
 
 The local XML protocol was documented by [embeddedt/hp-printer-wifi-setup](https://github.com/embeddedt/hp-printer-wifi-setup) for the M28w. Read the accompanying [reverse-engineering write-up](https://www.embeddedt.com/blog/reverse-engineering-hp-printer-wifi-setup/). That work saved us from having to reverse-engineer the entire thing again. The M140w required the additional administrator authentication described above.
 
-The purpose of this repository is to save the next person an hour of their life.
+The purpose of this repository is to save the next person an hour of their life. Setting up a printer should be an administrative footnote. We look forward to the day when this repository becomes unnecessary.

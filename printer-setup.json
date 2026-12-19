@@ -1,0 +1,29 @@
+{
+  "name": "HP LaserJet MFP M140w local wireless setup",
+  "description": "Configure WPA2 Wi-Fi without HP Smart, HP account, WPS or factory reset. Local authenticated LEDM XML over HTTPS.",
+  "repository": "https://github.com/akkauppi/fuckenhp",
+  "manufacturer": "HP",
+  "verifiedModel": "HP LaserJet MFP M140w",
+  "productNumber": "7MD72A",
+  "reportedModelFamily": "HP LaserJet MFP M139-M142",
+  "platforms": [
+    {"name": "Linux", "networkManager": "NetworkManager", "hardwareRepairVerified": true, "generalizedSetupRetested": false},
+    {"name": "Windows 10/11", "networkManager": "netsh wlan", "hardwareRepairVerified": false}
+  ],
+  "runtime": "Python 3.10+",
+  "entryPoint": "setup.py",
+  "setupNetwork": {"ssidPattern": "HP=Setup<…~M140 LaserJet", "authentication": "open", "ipv4": "192.168.223.1"},
+  "api": {
+    "scheme": "https",
+    "discovery": "/DevMgmt/DiscoveryTree.xml",
+    "profile": "/IoMgmt/Adapters/Wifi0/Profiles/1",
+    "configurationMethod": "PUT",
+    "authentication": {"username": "admin", "passwordSource": "physical printer PIN label inside cartridge access door"},
+    "contentType": "text/xml",
+    "ssidAndPassphraseEncoding": "UTF-8 hexadecimal",
+    "acceptedStatusObserved": 200
+  },
+  "symptoms": ["HP Smart account required", "EWS access denied", "HTTP 403 Forbidden", "PUT HTTP 401 Unauthorized", "setup Wi-Fi connects then disconnects", "Google Wifi no WPS"],
+  "verification": {"protocol": "IPP", "port": 631, "path": "/ipp/print", "command": "python3 setup.py --printer-ip ADDRESS", "observed": ["authenticated configuration HTTP 200", "LAN discovery", "Get-Printer-Attributes successful-ok", "Validate-Job PWG Raster passed"], "physicalPrintVerified": false},
+  "references": ["https://github.com/embeddedt/hp-printer-wifi-setup", "https://www.embeddedt.com/blog/reverse-engineering-hp-printer-wifi-setup/"]
+}
