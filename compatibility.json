@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "protocol": "HP LEDM IoMgmt Wi-Fi profiles",
+  "models": [
+    {
+      "model": "HP LaserJet MFP M140w",
+      "productNumber": "7MD72A",
+      "firmware": null,
+      "authentication": "admin plus printer PIN",
+      "network": "WPA2-Personal",
+      "linux": "original hardware setup verified; generalized GUI discovery verified",
+      "windows": "untested",
+      "ipp": "verified"
+    },
+    {
+      "model": "HP LaserJet MFP M28w",
+      "firmware": null,
+      "authentication": "unauthenticated in upstream report",
+      "network": "WPA2-Personal",
+      "linux": "upstream protocol report only; Just Print untested",
+      "windows": "untested",
+      "source": "https://github.com/embeddedt/hp-printer-wifi-setup"
+    }
+  ]
+}

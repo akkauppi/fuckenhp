@@ -1,0 +1,41 @@
+name: Build Just Print
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pyinstaller
+      - run: python -m unittest discover -s tests
+      - if: runner.os == 'Windows'
+        run: python -m PyInstaller --noconfirm --onefile --windowed --name JustPrint just_print.py
+      - if: runner.os == 'Linux'
+        run: |
+          python -m PyInstaller --noconfirm --onedir --name JustPrint just_print.py
+          mkdir -p AppDir/usr/bin
+          cp -a dist/JustPrint/. AppDir/usr/bin/
+          printf '#!/bin/sh\nexec "$(dirname "$0")/usr/bin/JustPrint" "$@"\n' > AppDir/AppRun
+          chmod +x AppDir/AppRun
+          printf '[Desktop Entry]\nName=Just Print\nExec=JustPrint\nIcon=just-print\nType=Application\nCategories=Utility;\n' > AppDir/just-print.desktop
+          cp assets/just-print.svg AppDir/just-print.svg
+          curl -fL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run AppDir JustPrint-x86_64.AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JustPrint-${{ runner.os }}
+          path: |
+            dist/JustPrint.exe
+            JustPrint-x86_64.AppImage
+          if-no-files-found: error

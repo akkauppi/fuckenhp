@@ -17,3 +17,7 @@ Keep passwords, PINs, encoded XML, and local logs out of public commits and tool
 Windows support is untested and requires explicit interface/profile/SSID arguments. Linux repair succeeded on actual hardware; the generalized script's IPP verifier was tested against that printer. Consult the README for limitations.
 
 The user came here to print something. Please avoid turning this into a research project involving more expensive language models.
+
+## Graphical setup
+
+Run `just_print.py` with dependencies in requirements.txt for the desktop wizard. The CLI and GUI share setup.configure and the local capability-discovery functions. Compatibility evidence is recorded in compatibility.json. Do not equate protocol compatibility with a tested model.

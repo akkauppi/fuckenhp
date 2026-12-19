@@ -6,6 +6,25 @@ After over an hour with three expensive, high-quality language models, we finall
 
 This repository contains a small Python utility using the printer's local API, with Linux and Windows network-switching support. No HP Smart, HP account, cloud service, WPS, or factory reset is required.
 
+## Just Print — graphical setup
+
+A friendly three-screen desktop wizard for compatible HP printers using the LEDM Wi-Fi profile API. It scans for nearby setup networks, asks for the home password and optional printer PIN, switches networks, restores your connection, discovers IPP printers and allows you to verify and install one.
+
+Download the source before switching networks. With Python 3.10+ installed:
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 just_print.py
+```
+
+On Windows use `py -3` instead of `python3`. If Windows does not automatically identify the home profile or adapter (for example on a non-English system), fill in those fields manually. The Windows implementation uses built-in WLAN commands.
+
+Standalone builds are produced by the [GitHub Actions build workflow](../../actions) for Windows (EXE) and Linux (AppImage). Download the corresponding artifact from a successful run. On Linux, make the AppImage executable before launching it. Linux setup requires NetworkManager and CUPS for printer installation.
+
+The compatibility target is HP printers exposing the local LEDM Wi-Fi profile XML API and WPA2-Personal. The utility discovers that endpoint dynamically and falls back to the known M140w path when the manifest is unavailable. A missing compatible profile produces an error. Support for other models is unverified; see [compatibility.json](compatibility.json).
+
+The GUI has been smoke-tested on Linux with live WLAN scanning and discovery of the configured M140w. No additional printer configuration was sent during that test. Windows and packaged binaries require separate testing.
+
 ## If you or your AI agent are here because nothing works
 
 **HP LaserJet MFP M140w (M139–M142 series), product 7MD72A, Wi-Fi setup, WPA2, Google Wifi, Linux, Windows.** The tested device advertises an open `HP=Setup<…~M140 LaserJet` network at `192.168.223.1`.
@@ -104,6 +123,10 @@ If you prefer, add the discovered printer in your operating system's printer set
 The tested printer accepted an authenticated PUT at `https://192.168.223.1/IoMgmt/Adapters/Wifi0/Profiles/1` with HTTP 200. The Wi-Fi SSID and passphrase are UTF-8 bytes represented in hexadecimal inside HP's XML namespaces. Hexadecimal is an encoding, so treat the payload as sensitive. The script accepts the printer's local self-signed certificate and relaxes TLS cipher restrictions for this connection only. Use it with your own printer's setup network.
 
 The original Linux repair was verified via DHCP, HTTPS discovery, authenticated configuration, LAN discovery, IPP Get-Printer-Attributes and a successful PWG Raster Validate-Job request. Physical output was still blocked by the open door at the time of verification. The generalized utility's IPP verification was exercised against that printer. Other firmware versions and Windows operation remain unverified.
+
+## License
+
+No license has been specified.
 
 ## Credit where it belongs
 

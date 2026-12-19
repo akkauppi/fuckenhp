@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure an HP LaserJet M140w on WPA2 Wi-Fi, using its local setup API."""
+"""Configure compatible HP LEDM printers on WPA2 Wi-Fi using their local API."""
 import argparse
 import getpass
 import ipaddress
@@ -59,7 +59,7 @@ def opener(pin=None):
     context.verify_mode = ssl.CERT_NONE
     context.set_ciphers("DEFAULT:@SECLEVEL=0")
     context.options |= getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4)
-    handlers = [urllib.request.ProxyHandler({}),
+    handlers = [LocalOnlyRedirect(), urllib.request.ProxyHandler({}),
                 urllib.request.HTTPSHandler(context=context)]
     if pin:
         manager = urllib.request.HTTPPasswordMgrWithDefaultRealm()
@@ -69,12 +69,88 @@ def opener(pin=None):
     return urllib.request.build_opener(*handlers)
 
 
+class LocalOnlyRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "Unexpected redirect", headers, fp)
+
+
 def query(client, path, body=None):
+    if not path.startswith("/") or path.startswith("//"):
+        raise RuntimeError("Invalid local printer resource path")
     request = urllib.request.Request(f"https://{HOST}{path}", data=body,
                                      method="PUT" if body else "GET",
                                      headers={"Content-Type": "text/xml"})
     with client.open(request, timeout=15) as response:
         return response.status, response.read()
+
+
+def tag(element):
+    return element.tag.rsplit("}", 1)[-1]
+
+
+def profile_path(client):
+    _, discovery = query(client, "/DevMgmt/DiscoveryTree.xml")
+    root = ET.fromstring(discovery)
+    for feature in root.iter():
+        fields = {tag(child): child.text for child in feature}
+        if "hpLedmIoMgmt" not in (fields.get("ResourceType") or ""):
+            continue
+        uri = fields.get("ResourceURI") or fields.get("ManifestURI")
+        if not uri:
+            continue
+        try:
+            _, manifest = query(client, uri)
+        except urllib.error.HTTPError as error:
+            if error.code not in (403, 404, 405):
+                raise
+            break
+        tree = ET.fromstring(manifest)
+
+        def walk(node, prefix="", wifi=False):
+            link = next((child for child in node if tag(child) == "ResourceLink"), None)
+            if link is not None:
+                relative = next((child.text for child in link if tag(child) == "ResourceURI"), "")
+                prefix += relative or ""
+            resource = next((child.text for child in node.iter()
+                             if tag(child) == "IoMgmtResourceType"), "")
+            wifi = wifi or resource == "WifiAdapter" or "/Wifi0" in prefix
+            if wifi and resource == "Profile" and re.search(r"/Profiles/\d+$", prefix):
+                return prefix
+            for child in node:
+                if tag(child) in ("ResourceMap", "ResourceNode"):
+                    found = walk(child, prefix, wifi)
+                    if found:
+                        return found
+            return None
+
+        for node in tree.iter():
+            if tag(node) == "ResourceMap":
+                found = walk(node)
+                if found:
+                    return found
+                break
+    return PROFILE
+
+
+def configure(network, target, password, pin, progress=print):
+    if not target or not 8 <= len(password.encode()) <= 63:
+        raise RuntimeError("Enter a Wi-Fi name and WPA2 passphrase (8–63 bytes)")
+    try:
+        progress("Connecting to printer setup network")
+        network.connect()
+        progress("Checking printer capabilities")
+        client = opener(pin)
+        path = profile_path(client)
+        _, profile = query(client, path)
+        root = ET.fromstring(profile)
+        if not any(tag(element) == "WifiProfile" for element in root.iter()):
+            raise RuntimeError("Printer does not expose a compatible Wi-Fi profile")
+        progress("Sending Wi-Fi configuration")
+        status, _ = query(client, path, xml_body(target, password))
+        progress(f"Printer accepted configuration (HTTP {status})")
+    finally:
+        progress("Restoring original Wi-Fi")
+        network.restore()
 
 
 def reachable():
@@ -134,7 +210,6 @@ class Linux:
 
 class Windows:
     def __init__(self, args):
-        import locale
         import tempfile
         from pathlib import Path
         self.interface = args.interface
@@ -194,7 +269,7 @@ def verify(address):
         connection.request("POST", "/ipp/print", packet, {"Content-Type": "application/ipp"})
         response = connection.getresponse()
         data = response.read()
-        return response.status == 200 and len(data) >= 8 and data[2:4] == b"\x00\x00" and b"M140" in data
+        return response.status == 200 and len(data) >= 8 and data[2:4] == b"\x00\x00" and (b"HP " in data or b"Hewlett-Packard" in data)
     except OSError:
         return False
     finally:
@@ -212,7 +287,7 @@ def main():
     if args.printer_ip:
         address = str(ipaddress.IPv4Address(args.printer_ip))
         if verify(address):
-            print(f"Verified M140-series IPP service: ipp://{address}/ipp/print")
+            print(f"Verified HP IPP service: ipp://{address}/ipp/print")
             return 0
         print("Printer verification failed")
         return 1
@@ -224,19 +299,7 @@ def main():
     print(f"Setup network: {network.setup}; target: {target}", flush=True)
     password = getpass.getpass("Home Wi-Fi password: ")
     pin = getpass.getpass("Printer administrator PIN (inside cartridge door): ")
-    if not 8 <= len(password.encode()) <= 63 or not pin:
-        raise RuntimeError("Enter a WPA2 passphrase and printer PIN")
-    try:
-        network.connect()
-        if not reachable():
-            raise RuntimeError("Setup HTTPS API unavailable")
-        client = opener(pin)
-        _, profile = query(client, PROFILE)
-        ET.fromstring(profile)
-        status, _ = query(client, PROFILE, xml_body(target, password))
-        print(f"Configuration HTTP {status}; restoring home Wi-Fi", flush=True)
-    finally:
-        network.restore()
+    configure(network, target, password, pin)
     print("Configuration submitted. Verify the printer on your home LAN before printing.")
     if system == "Linux":
         time.sleep(15)
