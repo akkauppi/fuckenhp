@@ -19,7 +19,7 @@ python3 just_print.py
 
 On Windows use `py -3` instead of `python3`. If Windows does not automatically identify the home profile or adapter (for example on a non-English system), fill in those fields manually. The Windows implementation uses built-in WLAN commands.
 
-Standalone builds are produced by the [GitHub Actions build workflow](../../actions) for Windows (EXE) and Linux (AppImage). Download the corresponding artifact from a successful run. On Linux, make the AppImage executable before launching it. Linux setup requires NetworkManager and CUPS for printer installation.
+**[Download Just Print v0.1.0 for Windows or Linux](https://github.com/akkauppi/fuckenhp/releases/tag/v0.1.0)** (preview). Standalone builds are produced by the [GitHub Actions build workflow](../../actions). On Linux, make the AppImage executable before launching it. Linux setup requires NetworkManager and CUPS for printer installation.
 
 The compatibility target is HP printers exposing the local LEDM Wi-Fi profile XML API and WPA2-Personal. The utility discovers that endpoint dynamically and falls back to the known M140w path when the manifest is unavailable. A missing compatible profile produces an error. Support for other models is unverified; see [compatibility.json](compatibility.json).
 
